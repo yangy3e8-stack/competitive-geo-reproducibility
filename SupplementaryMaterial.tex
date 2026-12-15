@@ -69,13 +69,13 @@ where $B_i$ contains candidate, call, and edit budgets. Equal-budget experiments
 
 Independent publishers optimize against the unchanged initial state. Greedy self-play uses sequential best responses, so later publishers observe earlier edits in a round. Opponent-aware self-play updates simultaneously from one pre-round state and adds memory, exploration, and anti-homogenization bonuses. A rank-only ablation removes opponent action labels.
 
-\subsection{Revised Utility and Metrics}
+\subsection{Utility and Metrics}
 
 The calibrated judge produces base quality $q_i^t\in[0,1]$ and normalized exposure
 \begin{equation}\label{eq:supp-exposure}
 e_i^t=\frac{\exp(q_i^t/\tau)}{\sum_j\exp(q_j^t/\tau)}.
 \end{equation}
-The publisher utility used in the revised experiments is
+The publisher utility used in the experiments is
 \begin{equation}\label{eq:supp-utility}
 u_i^t=e_i^tq_i^t-\lambda_c\kappa_i c_i^t-\lambda_f[\phi_i-f_i^t]_+,
 \end{equation}
@@ -105,18 +105,18 @@ The 100 arenas are fixed before evaluation. Qwen3-14B and Gemma3-12B return rank
 
 \subsection{Long-Horizon and Adoption Protocols}
 
-The long-horizon stress test uses the same 500 arenas, revised utility, six-action library, and 20 rounds. The six-action profile graph has $6^3=216$ theoretical states. The adoption sweep varies the fraction of publishers adopting the optimization protocol at 25\%, 50\%, 75\%, and 100\%. Full adoption is interpreted as an upper-bound stress test rather than a universal behavioral assumption.
+The long-horizon stress test uses the same 500 arenas, publisher utility, six-action library, and 20 rounds. The six-action profile graph has $6^3=216$ theoretical states. The adoption sweep varies the fraction of publishers adopting the optimization protocol at 25\%, 50\%, 75\%, and 100\%. Full adoption is interpreted as an upper-bound stress test rather than a universal behavioral assumption.
 
 \section{Additional Experimental Results}
 
 \subsection{Main Calibrated Results}
 
-Table~\ref{tab:main_revised} reports the revised main comparison. Competition erosion is 0.165, 0.165, and 0.164, and harmed-publisher rates are 19.7\%, 19.1\%, and 22.3\% for independent, greedy, and opponent-aware strategies. Edit penalties are $-0.0258$, $-0.0251$, and $-0.0223$ per arena. With zero edit cost, mean gains rise to 0.0304, 0.0305, and 0.0307 while erosion remains approximately 0.165.
+Table~\ref{tab:main_comparison} reports the main comparison. Competition erosion is 0.165, 0.165, and 0.164, and harmed-publisher rates are 19.7\%, 19.1\%, and 22.3\% for independent, greedy, and opponent-aware strategies. Edit penalties are $-0.0258$, $-0.0251$, and $-0.0223$ per arena. With zero edit cost, mean gains rise to 0.0304, 0.0305, and 0.0307 while erosion remains approximately 0.165.
 
 \begin{table}[!t]
 \centering\small
-\caption{Revised 500-query calibrated results.}
-\label{tab:main_revised}
+\caption{500-query calibrated results.}
+\label{tab:main_comparison}
 \begin{tabular}{lrrr}
 \toprule
 Strategy & Final gain & Erosion & Harmed (\%)\\
@@ -133,7 +133,7 @@ Opponent-aware & $-0.007$ & 0.164 & 22.3\\
 \begin{table}[!t]
 \centering\small
 \caption{100-query open-weight validation; entries are means across three seeds.}
-\label{tab:open100_revised}
+\label{tab:open100_validation}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{llrrr}
 \toprule
@@ -154,11 +154,11 @@ Both models reproduce negative gains and increasing erosion under joint adoption
 
 \subsection{20-Round Dynamics: Main-Text Summary and Complete Table}
 
-The main paper reports only the compact conclusion. Long-run play permits stabilization and persistent cycling. Table~\ref{tab:horizon20} gives the complete 20-round summary for the revised utility. The simulation uses 500 fixed arenas, 20 rounds, $\tau=0.15$, $\lambda_c=0.08$, $\lambda_f=0.35$, and rank weight zero. Across seeds, greedy converges in 81.2--81.4\% of arenas and cycles in 51.2--51.4\%. Opponent-aware converges in 49.4\% and cycles in 90.2\%. These rates are descriptive finite-horizon diagnostics, not asymptotic equilibrium evidence.
+The main paper reports only the compact conclusion. Long-run play permits stabilization and persistent cycling. Table~\ref{tab:horizon20} gives the complete 20-round summary for the publisher utility. The simulation uses 500 fixed arenas, 20 rounds, $\tau=0.15$, $\lambda_c=0.08$, $\lambda_f=0.35$, and rank weight zero. Across seeds, greedy converges in 81.2--81.4\% of arenas and cycles in 51.2--51.4\%. Opponent-aware converges in 49.4\% and cycles in 90.2\%. Convergence and cycle diagnostics are reported separately and are not mutually exclusive. These rates are descriptive finite-horizon diagnostics, not asymptotic equilibrium evidence.
 
 \begin{table}[!t]
 \centering\small
-\caption{20-round revised-utility dynamics (500 arenas; three seeds for self-play).}
+\caption{20-round dynamics under the publisher utility (500 arenas; three seeds for self-play).}
 \label{tab:horizon20}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{llrrrrr}
@@ -185,13 +185,13 @@ Convergence and cycle rates are not mutually exclusive. A trajectory can revisit
 
 \subsection{Adoption Sweep}
 
-The complete adoption sweep is reported in Table~\ref{tab:adoption}. Under the revised utility, erosion rises from approximately 0.051 at 25\% adoption to 0.109 at 50--75\% and 0.169--0.171 at full adoption. The monotone pattern motivates interpreting full adoption as an upper bound, not a prediction that every real publisher will imitate immediately.
+The complete adoption sweep is reported in Table~\ref{tab:adoption}. Under the publisher utility, erosion rises from approximately 0.051 at 25\% adoption to 0.109 at 50--75\% and 0.169--0.171 at full adoption. The monotone pattern motivates interpreting full adoption as an upper bound, not a prediction that every real publisher will imitate immediately.
 
 The identical 50\% and 75\% values reflect the fixed seed and sampled adoption assignment used in this audit. They should not be interpreted as evidence that the two adoption levels are generally equivalent.
 
 \begin{table}[!t]
 \centering\small
-\caption{Adoption sweep under the revised utility (500 arenas, three-round seed-13 run).}
+\caption{Adoption sweep under the publisher utility (500 arenas, three-round seed-13 run).}
 \label{tab:adoption}
 \begin{tabular}{lrrr}
 \toprule
@@ -232,7 +232,7 @@ Combined & 56.6 & .258 & -.0531 & .0061 & Yes\\
 }%
 \end{table}
 
-Sensitivity sweeps vary exposure temperature $(0.05,0.15,0.30)$, exposure weight $(0.5,1.0,1.5)$, and legacy rank weight $(0,0.1,0.2,0.4)$. The revised publisher utility uses rank weight zero. The rank sweep is retained only as a diagnostic ablation. Across these settings, magnitudes change but the qualitative joint-adoption pattern and distributional harm remain.
+Sensitivity sweeps vary exposure temperature $(0.05,0.15,0.30)$, exposure weight $(0.5,1.0,1.5)$, and legacy rank weight $(0,0.1,0.2,0.4)$. The publisher utility uses rank weight zero. The rank sweep is retained only as a diagnostic ablation. Across these settings, magnitudes change but the qualitative joint-adoption pattern and distributional harm remain.
 
 \begin{table}[!t]
 \centering\small
