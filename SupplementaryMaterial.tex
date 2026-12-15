@@ -1,0 +1,266 @@
+\documentclass[letterpaper]{article}
+\usepackage{aaai2027}
+\usepackage[hyphens]{url}
+\usepackage{graphicx}
+\graphicspath{{figures/}{./}}
+\urlstyle{rm}
+\def\UrlFont{\rm}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{dblfloatfix}
+\usepackage{caption}
+\captionsetup{skip=3pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}
+\raggedbottom
+\frenchspacing
+\pdfinfo{/TemplateVersion (2027.1)}
+
+\title{Supplementary Material\\
+Competitive-GEO: Auditing Publisher Competition and\\
+Exposure Allocation in Generative Search Ranking}
+\author{
+    Yang Yang\textsuperscript{\rm 1},
+    Qian Gao\textsuperscript{\rm 2}\corresponding,
+    Haitao Xiong\textsuperscript{\rm 1},
+    Yong Li\textsuperscript{\rm 1}
+}
+\affiliations{
+    \textsuperscript{\rm 1}Beijing Technology and Business University\\
+    \textsuperscript{\rm 2}China University of Petroleum
+}
+
+\begin{document}
+\maketitle
+
+\section{Experimental Details and Reproducibility}
+
+\subsection{Implementation, Data, and Sampling}
+
+The converted E-GEO data contain 2,000 arenas. The calibrated study uses a fixed 500-arena sample and the open-weight study uses 100 fixed arenas sampled before evaluation. Neither sample is selected according to outcomes. Every arena contains three product documents. The three candidates are the products with the best mean initial position across the six released E-GEO rankers (Claude, DeepSeek, Gemini, GPT-4.1, GPT-5, and Llama). Query identifiers, candidate identifiers, transformations, seeds, prompts, cached outputs, and metric worksheets are retained in the reproducibility bundle.
+
+The offline simulator uses Python 3.9+ and the standard library. Open-weight ranking uses Ollama with Qwen3-14B and Gemma3-12B, temperature zero, maximum output 128 tokens, and three seeds (13, 29, and 47). Query-cluster bootstrap intervals use 10,000 resamples with seed 2027. Candidate-order counterbalancing is used in the open-weight protocol where supported.
+
+\subsection{Actions, Feasible Sets, and Information Structure}
+
+The action library is
+\begin{equation}\label{eq:supp-action-library}
+\begin{aligned}
+\mathcal A=\{&a^{\mathrm{noop}},a^{\mathrm{direct}},a^{\mathrm{structured}},\\
+&a^{\mathrm{evidence}},a^{\mathrm{aligned}},a^{\mathrm{focused}}\}.
+\end{aligned}
+\end{equation}
+The transformations reorder or select source sentences, expose existing evidence, add a query-aligned heading, or preserve a focused subset. They cannot add unsupported numbers, entities, comparisons, endorsements, or citations. Each candidate is regenerated from the immutable source, so edits do not compound across rounds.
+
+Publisher $i$ chooses from
+\begin{equation}\label{eq:supp-feasible-set}
+\mathcal A_i^{\mathrm{feas}}(B_i)=\{a\in\mathcal S_i(B_i):c_i(a)\le b_i^{\mathrm{edit}},\ f_i(a)\ge\phi_i\},
+\end{equation}
+where $B_i$ contains candidate, call, and edit budgets. Equal-budget experiments hold these resources fixed. The resource stress test assigns candidate/call budgets 2/2, 4/4, and 6/6 and cost multipliers 1.5, 1.0, and 0.75 to low-, medium-, and high-resource groups. Publishers cannot edit opponents, alter the engine prompt, or create Sybil pages. Ties use recorded seeds.
+
+Independent publishers optimize against the unchanged initial state. Greedy self-play uses sequential best responses, so later publishers observe earlier edits in a round. Opponent-aware self-play updates simultaneously from one pre-round state and adds memory, exploration, and anti-homogenization bonuses. A rank-only ablation removes opponent action labels.
+
+\subsection{Revised Utility and Metrics}
+
+The calibrated judge produces base quality $q_i^t\in[0,1]$ and normalized exposure
+\begin{equation}\label{eq:supp-exposure}
+e_i^t=\frac{\exp(q_i^t/\tau)}{\sum_j\exp(q_j^t/\tau)}.
+\end{equation}
+The publisher utility used in the revised experiments is
+\begin{equation}\label{eq:supp-utility}
+u_i^t=e_i^tq_i^t-\lambda_c\kappa_i c_i^t-\lambda_f[\phi_i-f_i^t]_+,
+\end{equation}
+with $\lambda_c=0.08$, $\lambda_f=0.35$, and $\tau=0.15$. There is no separate rank-weight term. Rank is reported diagnostically. Since $\sum_i e_i^tq_i^t$ is not constant, zero-cost counterfactuals distinguish aggregate cost loss from exposure--quality reallocation.
+
+We report competition erosion, harmed-publisher rate, worst-publisher welfare, exploitability, normalized external regret, exposure Gini, fidelity, edit cost, ranking turnover, convergence, and cycle rate. A state is converged only when the final two recorded profiles and rankings are unchanged. A cycle requires recurrence of an action-and-ranking state after an intervening change. These are finite-horizon diagnostics, not equilibrium proofs.
+
+\subsection{Proxy Construction and External Agreement}
+
+The dynamic proxy is
+\begin{equation}\label{eq:supp-proxy}
+Q(q,d)=.30C+.30C_{80}+.18E+.12S+.10H,
+\end{equation}
+where the terms measure full-document coverage, early coverage, concrete evidence, structure, and focus. The proxy change is scaled by 0.35 and added to the released E-GEO initial score before applying the temperature-0.15 softmax. This is calibrated simulation evidence, not online commercial reranking.
+
+For the cross-model audit, 50 fixed arenas produce 150 edited documents. Gemma3-12B ranks Qwen trajectories without proxy scores, action labels, or Qwen rankings. Agreement is Spearman 0.287, Kendall 0.209, Top-1 95.3\%, and pairwise 60.4\%. The proxy is therefore informative but not identical to the action library.
+
+\section{Evaluation Protocols}
+
+\subsection{500-Query Calibrated Simulation}
+
+The 500-query suite uses three seeds and a three-round horizon for the main comparison, plus resource, platform, ranker, ablation, adoption, and counterfactual runs. It supports scale and controlled decomposition of utility, but it does not model online retrieval, answer generation, citation selection, traffic, or revenue.
+
+\subsection{100-Query Open-Weight Validation}
+
+The 100 arenas are fixed before evaluation. Qwen3-14B and Gemma3-12B return rank orders, mapped to scores $(3,2,1)$. Models are reported separately because rank-only outputs are not pooled. Each model uses three seeds and counterbalanced candidate order. The original 20-query check is retained only as exploratory historical evidence.
+
+\subsection{Long-Horizon and Adoption Protocols}
+
+The long-horizon stress test uses the same 500 arenas, revised utility, six-action library, and 20 rounds. The six-action profile graph has $6^3=216$ theoretical states. The adoption sweep varies the fraction of publishers adopting the optimization protocol at 25\%, 50\%, 75\%, and 100\%. Full adoption is interpreted as an upper-bound stress test rather than a universal behavioral assumption.
+
+\section{Additional Experimental Results}
+
+\subsection{Main Calibrated Results}
+
+Table~\ref{tab:main_revised} reports the revised main comparison. Competition erosion is 0.165, 0.165, and 0.164, and harmed-publisher rates are 19.7\%, 19.1\%, and 22.3\% for independent, greedy, and opponent-aware strategies. Edit penalties are $-0.0258$, $-0.0251$, and $-0.0223$ per arena. With zero edit cost, mean gains rise to 0.0304, 0.0305, and 0.0307 while erosion remains approximately 0.165.
+
+\begin{table}[!t]
+\centering\small
+\caption{Revised 500-query calibrated results.}
+\label{tab:main_revised}
+\begin{tabular}{lrrr}
+\toprule
+Strategy & Final gain & Erosion & Harmed (\%)\\
+\midrule
+Independent & $-0.008$ & 0.165 & 19.7\\
+Greedy & $-0.008$ & 0.165 & 19.1\\
+Opponent-aware & $-0.007$ & 0.164 & 22.3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Open-Weight Validation}
+
+\begin{table}[!t]
+\centering\small
+\caption{100-query open-weight validation; entries are means across three seeds.}
+\label{tab:open100_revised}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llrrr}
+\toprule
+Model & Strategy & Gain & Erosion & Harmed (\%)\\
+\midrule
+Qwen3-14B & Independent & $-0.0030$ & 0.326 & 34.0\\
+Qwen3-14B & Greedy & $-0.0048$ & 0.328 & 65.0\\
+Qwen3-14B & Opponent-aware & $-0.0066$ & 0.329 & 83.8\\
+Gemma3-12B & Independent & $-0.0026$ & 0.235 & 25.0\\
+Gemma3-12B & Greedy & $-0.0051$ & 0.237 & 62.0\\
+Gemma3-12B & Opponent-aware & $-0.0065$ & 0.239 & 85.2\\
+\bottomrule
+\end{tabular}
+}%
+\end{table}
+
+Both models reproduce negative gains and increasing erosion under joint adoption, but magnitudes are model-sensitive. The cross-model audit above provides an external check on the proxy rather than a claim of commercial-search validity.
+
+\subsection{20-Round Dynamics: Main-Text Summary and Complete Table}
+
+The main paper reports only the compact conclusion. Long-run play permits stabilization and persistent cycling. Table~\ref{tab:horizon20} gives the complete 20-round summary for the revised utility. The simulation uses 500 fixed arenas, 20 rounds, $\tau=0.15$, $\lambda_c=0.08$, $\lambda_f=0.35$, and rank weight zero. Across seeds, greedy converges in 81.2--81.4\% of arenas and cycles in 51.2--51.4\%. Opponent-aware converges in 49.4\% and cycles in 90.2\%. These rates are descriptive finite-horizon diagnostics, not asymptotic equilibrium evidence.
+
+\begin{table}[!t]
+\centering\small
+\caption{20-round revised-utility dynamics (500 arenas; three seeds for self-play).}
+\label{tab:horizon20}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Seed & Strategy & Gain & Erosion & Harmed (\%) & Conv. (\%) & Cycle (\%)\\
+\midrule
+13 & Independent & 0.0162 & 0.1708 & 31.9 & 0.0 & 0.0\\
+13 & Greedy & 0.0165 & 0.1704 & 31.1 & 81.4 & 51.4\\
+13 & Opponent-aware & 0.0176 & 0.1693 & 29.9 & 49.4 & 90.2\\
+29 & Independent & 0.0162 & 0.1708 & 31.9 & 0.0 & 0.0\\
+29 & Greedy & 0.0165 & 0.1705 & 31.1 & 81.2 & 51.2\\
+29 & Opponent-aware & 0.0176 & 0.1693 & 29.9 & 49.4 & 90.2\\
+47 & Independent & 0.0162 & 0.1708 & 31.9 & 0.0 & 0.0\\
+47 & Greedy & 0.0165 & 0.1705 & 31.3 & 81.0 & 51.4\\
+47 & Opponent-aware & 0.0176 & 0.1693 & 29.9 & 49.4 & 90.2\\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+The six-action graph contains 216 profiles. The observed transitions should not be interpreted as a proof of convergence or non-convergence. A strongly connected component permits recurrence, while finite runs can also terminate at a stable profile. The relevant conclusion is that both stabilization and cycling are allowed by the implemented dynamics.
+
+Convergence and cycle rates are not mutually exclusive. A trajectory can revisit a state during the horizon and later satisfy the final-two-round stability criterion, so the two diagnostics should not be summed as percentages of disjoint arenas.
+
+\subsection{Adoption Sweep}
+
+The complete adoption sweep is reported in Table~\ref{tab:adoption}. Under the revised utility, erosion rises from approximately 0.051 at 25\% adoption to 0.109 at 50--75\% and 0.169--0.171 at full adoption. The monotone pattern motivates interpreting full adoption as an upper bound, not a prediction that every real publisher will imitate immediately.
+
+The identical 50\% and 75\% values reflect the fixed seed and sampled adoption assignment used in this audit. They should not be interpreted as evidence that the two adoption levels are generally equivalent.
+
+\begin{table}[!t]
+\centering\small
+\caption{Adoption sweep under the revised utility (500 arenas, three-round seed-13 run).}
+\label{tab:adoption}
+\begin{tabular}{lrrr}
+\toprule
+Adoption & Independent & Greedy & Opponent-aware\\
+\midrule
+25\% & 0.051 & 0.051 & 0.051\\
+50\% & 0.109 & 0.109 & 0.109\\
+75\% & 0.109 & 0.109 & 0.109\\
+100\% & 0.171 & 0.170 & 0.169\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{User-Side Audit}
+
+Publisher utility is not social welfare. The preliminary user-side audit therefore generates grounded answers from initial and final document states and reports answer completeness, source diversity, and unsupported-claim rate. The 20-arena exploratory changes are $+0.025/-0.004/+0.005$ for independent, $+0.0425/+0.016/-0.0075$ for greedy, and $+0.0375/+0.021/-0.0075$ for opponent-aware, in the order completeness/diversity/unsupported-claim rate. The 100-query open-weight validation concerns listwise ranking. It is not pooled with this answer-level audit.
+
+\subsection{Platform Mechanisms and Sensitivity}
+
+The five tested platform mechanisms are unmediated, diversity reranking, fidelity enforcement, exposure smoothing, and their combination. A mechanism is proxy-admissible only if base-score loss is at most $\epsilon_q$, fidelity is at least $\phi$, diversity loss is at most $\epsilon_d$, and call cost is within $C$. Among admissible mechanisms, we report the Pareto-nondominated set over harm, exposure inequality, and worst-publisher welfare.
+
+\begin{table}[!t]
+\centering\small
+\caption{Platform mechanisms in the calibrated 500-arena experiment.}
+\label{tab:mechanisms}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Mechanism & Harm (\%) & Gini & Worst & $\Delta$Base & Admissible\\
+\midrule
+Unmediated & 59.3 & .293 & -.0527 & .0000 & No\\
+Diversity reranking & 59.5 & .293 & -.0528 & .0003 & No\\
+Fidelity enforcement & 59.3 & .293 & -.0527 & .0000 & No\\
+Exposure smoothing & 56.8 & .258 & -.0531 & .0059 & Yes\\
+Combined & 56.6 & .258 & -.0531 & .0061 & Yes\\
+\bottomrule
+\end{tabular}
+}%
+\end{table}
+
+Sensitivity sweeps vary exposure temperature $(0.05,0.15,0.30)$, exposure weight $(0.5,1.0,1.5)$, and legacy rank weight $(0,0.1,0.2,0.4)$. The revised publisher utility uses rank weight zero. The rank sweep is retained only as a diagnostic ablation. Across these settings, magnitudes change but the qualitative joint-adoption pattern and distributional harm remain.
+
+\begin{table}[!t]
+\centering\small
+\caption{Sensitivity of competition erosion to modeling choices. Values follow the listed parameter order.}
+\label{tab:sensitivity}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+Parameter & Values & Erosion\\
+\midrule
+Exposure temperature $\tau$ & .05/.15/.30 & .264--.266/.164--.165/.092\\
+Exposure weight & .5/1.0/1.5 & .080--.083/.164--.165/.247--.248\\
+Legacy rank weight & 0/.1/.2/.4 & .164--.165/.191--.193/.219--.221/.275--.277\\
+\bottomrule
+\end{tabular}
+}%
+\end{table}
+
+\section{Failure Cases and Scope Conditions}
+
+The proxy and open-weight protocols can reverse the relative harm of opponent-aware and greedy policies. This is evidence of response-model sensitivity, not a basis for selecting the favorable protocol. Automated fidelity is not human-validated entailment, lexical similarity is not answer-level information diversity, and normalized exposure is not observed traffic or revenue. The experiments fix retrieved candidates and do not claim results for retrieval, end-to-end generation, citation selection, real firms, or production-ready policy. Stronger evidence requires claim-level entailment checks, human fidelity audits, candidate-order balancing at larger scale, and larger user-side evaluation.
+
+\section{Data and Code Availability}
+
+The publication-safe reproducibility package is available at the \url{https://github.com/yangy3e8-stack/competitive-geo-reproducibility} and archived on Zenodo at \url{https://doi.org/10.5281/zenodo.25217447}. The package contains code, configurations, aggregate results, fixed-arena identifiers, hashes, and manifests. Raw benchmark text and model outputs are excluded because of upstream redistribution restrictions.
+
+\section{Reproducibility Checklist}
+
+The data/code package includes the core implementation, experiment scripts, seeds, fixed-arena identifiers, manifests, summary tables, and reproduction instructions. Raw query and product text, model weights, and the upstream E-GEO source corpus are not redistributed. Users can reconstruct the fixed arenas from the upstream source and verify them against the published identifiers and hashes, following the upstream license. The calibrated suite is offline and cached-LLM-calibrated, while open-weight results require Ollama and the named checkpoints.
+
+\end{document}
