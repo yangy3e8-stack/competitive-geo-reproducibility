@@ -89,7 +89,7 @@ Publish the code repository on GitHub and archive the exact release on Zenodo or
 
 ## Citation
 
-Please cite Competitive-GEO and the upstream E-GEO benchmark. Replace the placeholders below before public release:
+Please cite Competitive-GEO and the upstream E-GEO benchmark:
 
-- Repository: GITHUB_URL
-- Archive DOI: ZENODO_DOI
+- Repository: https://github.com/yangy3e8-stack/competitive-geo-reproducibility
+- Archive DOI: https://doi.org/10.5281/zenodo.25217270
